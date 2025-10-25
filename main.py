@@ -25,7 +25,7 @@ sys.path.append(str(Path(__file__).parent))
 try:
     from inference_engine.forward_chaining import ForwardChaining
     from inference_engine.certainty_factor import CFCalculator
-    from ui.style import get_custom_css
+    from ui.style_optimized import get_custom_css
     from ui.header import render_header, render_metrics, render_features, render_section_header
     from ui.sidebar import render_sidebar
     from ui.info_box import render_info_box, render_instructions, render_welcome_message
@@ -92,35 +92,28 @@ def home_page():
     # Quick Start Section
     st.markdown("<br>", unsafe_allow_html=True)
     render_section_header("🚀 Quick Start", "Mulai diagnosis dalam 3 langkah mudah")
-    
-    col1, col2, col3 = st.columns(3)
-    
-    with col1:
-        st.markdown("""
-        <div style="text-align: center; padding: 2rem; background: white; border-radius: 12px; border: 2px solid #e5e7eb;">
-            <div style="font-size: 3rem; margin-bottom: 1rem;">1️⃣</div>
-            <h3 style="color: #1f2937; margin-bottom: 0.5rem;">Pilih Gejala</h3>
-            <p style="color: #6b7280; line-height: 1.6;">Pilih gejala yang dialami smartphone dari kategori yang tersedia</p>
+    st.markdown(
+        """
+        <div class="quick-start-grid">
+            <div class="quick-start-card">
+                <div class="quick-start-icon">1️⃣</div>
+                <div class="quick-start-title">Pilih Gejala</div>
+                <p class="quick-start-text">Pilih gejala yang dialami smartphone dari kategori yang tersedia</p>
+            </div>
+            <div class="quick-start-card">
+                <div class="quick-start-icon">2️⃣</div>
+                <div class="quick-start-title">Set Keyakinan</div>
+                <p class="quick-start-text">Tentukan seberapa yakin Anda dengan setiap gejala yang dipilih</p>
+            </div>
+            <div class="quick-start-card">
+                <div class="quick-start-icon">3️⃣</div>
+                <div class="quick-start-title">Dapatkan Hasil</div>
+                <p class="quick-start-text">Sistem akan memberikan diagnosis dengan solusi lengkap</p>
+            </div>
         </div>
-        """, unsafe_allow_html=True)
-    
-    with col2:
-        st.markdown("""
-        <div style="text-align: center; padding: 2rem; background: white; border-radius: 12px; border: 2px solid #e5e7eb;">
-            <div style="font-size: 3rem; margin-bottom: 1rem;">2️⃣</div>
-            <h3 style="color: #1f2937; margin-bottom: 0.5rem;">Set Keyakinan</h3>
-            <p style="color: #6b7280; line-height: 1.6;">Tentukan seberapa yakin Anda dengan setiap gejala yang dipilih</p>
-        </div>
-        """, unsafe_allow_html=True)
-    
-    with col3:
-        st.markdown("""
-        <div style="text-align: center; padding: 2rem; background: white; border-radius: 12px; border: 2px solid #e5e7eb;">
-            <div style="font-size: 3rem; margin-bottom: 1rem;">3️⃣</div>
-            <h3 style="color: #1f2937; margin-bottom: 0.5rem;">Dapatkan Hasil</h3>
-            <p style="color: #6b7280; line-height: 1.6;">Sistem akan memberikan diagnosis dengan solusi lengkap</p>
-        </div>
-        """, unsafe_allow_html=True)
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def diagnosis_page():
@@ -177,7 +170,7 @@ def diagnosis_page():
         with st.expander(f"{category_names.get(category, category.title())} ({len(symptom_list)} gejala)", 
                         expanded=False):
             for symptom_id, symptom_info in symptom_list:
-                col1, col2 = st.columns([3, 1])
+                col1, col2 = st.columns([3, 2])
                 
                 with col1:
                     selected = st.checkbox(
@@ -199,43 +192,58 @@ def diagnosis_page():
     # Show selected symptoms summary
     if selected_symptoms_with_cf:
         st.markdown("<br>", unsafe_allow_html=True)
-        st.markdown("### ✅ Ringkasan Gejala Terpilih:")
+        
+        # Modern summary with glassmorphism
+        summary_html = f"""
+<div class="diagnosis-summary">
+    <div class="diagnosis-summary-header">
+        <h3 class="diagnosis-summary-title">✅ Ringkasan Gejala Terpilih</h3>
+        <span class="diagnosis-summary-meta">{len(selected_symptoms_with_cf)} gejala dipilih</span>
+    </div>
+    <div class="diagnosis-summary-list">
+"""
 
-        # mulai HTML wrapper
-        summary_html = (
-            '<div style="background:#f9fafb;padding:1.5rem;border-radius:12px;'
-            'border:2px solid #e5e7eb;box-shadow:0 2px 8px rgba(0,0,0,0.05);">'
-        )
-
-        # isi tiap baris gejala
+        # Add each symptom with modern styling
         for symptom_id, cf in selected_symptoms_with_cf.items():
             symptom_name = symptoms_data.get(symptom_id, {}).get('name', symptom_id)
-            summary_html += (
-                '<div style="display:flex;justify-content:space-between;align-items:center;'
-                'padding:0.75rem 1rem;margin-bottom:0.75rem;background:white;'
-                'border-radius:10px;border-left:4px solid #3b82f6;">'
-                f'<span style="font-weight:500;color:#1f2937;">{symptom_name}</span>'
-                f'<span style="font-weight:600;color:#3b82f6;">Keyakinan: {cf * 100:.0f}%</span>'
-                '</div>'
-            )
+            percentage = cf * 100
+            
+            # Color based on confidence
+            if percentage >= 80:
+                bar_color = "#22c55e"
+            elif percentage >= 60:
+                bar_color = "#fbbf24"
+            else:
+                bar_color = "#3b82f6"
+            
+            summary_html += f"""
+<div class="diagnosis-summary-item">
+    <div class="diagnosis-summary-item-header">
+        <span class="diagnosis-summary-item-label">{symptom_name}</span>
+        <span class="diagnosis-summary-item-value" style="color: {bar_color};">{percentage:.0f}%</span>
+    </div>
+    <div class="diagnosis-summary-item-bar">
+        <span style="width: {percentage}%; background: linear-gradient(90deg, {bar_color} 0%, {bar_color}dd 100%);"></span>
+    </div>
+</div>"""
 
-        # tutup wrapper
-        summary_html += '</div>'
-
-        # tampilkan dengan aman
+        summary_html += """
+    </div>
+</div>
+"""
         st.markdown(summary_html, unsafe_allow_html=True)
 
-        
         # Diagnosis button
-        st.markdown("<br>", unsafe_allow_html=True)
-        
-        col1, col2, col3 = st.columns([1, 2, 1])
-        with col2:
-            if st.button("🔍 Diagnosa Sekarang", type="primary", use_container_width=True):
-                if not selected_symptoms_with_cf:
-                    st.warning("⚠️ Mohon pilih minimal satu gejala!")
-                else:
-                    perform_diagnosis(selected_symptoms_with_cf, rules, diagnoses)
+        with st.container():
+            st.markdown('<div class="diagnosis-action">', unsafe_allow_html=True)
+            diagnose_now = st.button("🔍 Diagnosa Sekarang", type="primary", use_container_width=True)
+            st.markdown('</div>', unsafe_allow_html=True)
+
+        if diagnose_now:
+            if not selected_symptoms_with_cf:
+                st.warning("⚠️ Mohon pilih minimal satu gejala!")
+            else:
+                perform_diagnosis(selected_symptoms_with_cf, rules, diagnoses)
 
 
 def perform_diagnosis(symptoms_with_cf, rules, diagnoses):
@@ -305,9 +313,10 @@ def perform_diagnosis(symptoms_with_cf, rules, diagnoses):
 
 
 def display_diagnosis_results(diagnoses_with_cf, inference_results, engine, diagnoses_db, symptoms):
-    """Display diagnosis results professionally"""
+    """Display diagnosis results professionally with improved UI"""
     
     st.markdown("<br><br>", unsafe_allow_html=True)
+    
     render_section_header("📊 Hasil Diagnosis", "Berikut adalah hasil analisis sistem pakar")
     
     # Display top diagnoses
@@ -316,70 +325,158 @@ def display_diagnosis_results(diagnoses_with_cf, inference_results, engine, diag
         diagnosis_info = diagnoses_db.get('diagnoses', {}).get(diagnosis_id, {})
         percentage = diag['percentage']
         
-        # Determine box class
+        # Determine badge color
         if percentage >= 80:
-            box_class, icon = "success-box", "✅"
+            badge_color = "#22c55e"
+            badge_bg = "rgba(34, 197, 94, 0.2)"
+            icon = "✅"
         elif percentage >= 60:
-            box_class, icon = "warning-box", "⚠️"
+            badge_color = "#fbbf24"
+            badge_bg = "rgba(251, 191, 36, 0.2)"
+            icon = "⚠️"
         else:
-            box_class, icon = "info-box", "ℹ️"
+            badge_color = "#3b82f6"
+            badge_bg = "rgba(59, 130, 246, 0.2)"
+            icon = "ℹ️"
         
+        # Diagnosis Card Header
         st.markdown(f"""
-        <div class="info-box {box_class}">
-            <h3>{icon} Diagnosis #{i}: {diagnosis_info.get('name', diagnosis_id)}</h3>
-            <p><strong>Tipe:</strong> {diagnosis_info.get('type', 'Unknown').upper()}</p>
-            <p><strong>Tingkat Kepercayaan:</strong> {percentage:.1f}% ({diag['category']})</p>
-            <p><strong>Severity:</strong> {diagnosis_info.get('severity', 'medium').upper()}</p>
-            <p style="margin-top: 1rem;"><strong>Deskripsi:</strong><br>{diagnosis_info.get('description', '-')}</p>
+<div class="diagnosis-card-wrapper">
+    <div class="diagnosis-card">
+        <div class="diagnosis-header">
+            <div class="diagnosis-title">{icon} Diagnosis #{i}: {diagnosis_info.get('name', diagnosis_id)}</div>
+            <div class="diagnosis-badge" style="background: {badge_bg}; color: {badge_color}; border: 1px solid {badge_color};">
+                {percentage:.1f}% - {diag['category']}
+            </div>
         </div>
-        """, unsafe_allow_html=True)
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+            <div style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%); padding: 1rem; border-radius: 10px; border: 1px solid rgba(59, 130, 246, 0.3);">
+                <div style="font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; font-weight: 600; margin-bottom: 0.5rem;">Tipe</div>
+                <div style="font-size: 1.2rem; font-weight: 700; color: #60a5fa;">{diagnosis_info.get('type', 'Unknown').upper()}</div>
+            </div>
+            <div style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%); padding: 1rem; border-radius: 10px; border: 1px solid rgba(59, 130, 246, 0.3);">
+                <div style="font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; font-weight: 600; margin-bottom: 0.5rem;">Severity</div>
+                <div style="font-size: 1.2rem; font-weight: 700; color: #60a5fa;">{diagnosis_info.get('severity', 'medium').upper()}</div>
+            </div>
+        </div>
+        <div style="background: rgba(15, 23, 42, 0.4); border-radius: 10px; padding: 1.5rem; border: 1px solid rgba(59, 130, 246, 0.2);">
+            <div style="font-size: 0.9rem; color: #94a3b8; font-weight: 600; margin-bottom: 0.75rem;">📝 DESKRIPSI</div>
+            <div style="color: #cbd5e1; line-height: 1.8;">{diagnosis_info.get('description', '-')}</div>
+        </div>
+    </div>
+</div>
+""", unsafe_allow_html=True)
         
         # Detailed information in expander
-        with st.expander(f"📋 Lihat Detail Lengkap & Solusi"):
+        with st.expander(f"📋 Lihat Detail Lengkap & Solusi", expanded=False):
             
             col1, col2 = st.columns(2)
             
             with col1:
+                # Penyebab
                 st.markdown("#### 🔍 Penyebab Kemungkinan")
-                for cause in diagnosis_info.get('causes', []):
-                    st.markdown(f"- {cause}")
+                if diagnosis_info.get('causes'):
+                    for cause in diagnosis_info.get('causes', []):
+                        st.markdown(f"- {cause}")
+                else:
+                    st.markdown("_Tidak ada data penyebab_")
                 
+                st.markdown("")
+                
+                # Pencegahan
                 st.markdown("#### 🛡️ Pencegahan")
-                for prev in diagnosis_info.get('prevention', []):
-                    st.markdown(f"- {prev}")
+                if diagnosis_info.get('prevention'):
+                    for prev in diagnosis_info.get('prevention', []):
+                        st.markdown(f"- {prev}")
+                else:
+                    st.markdown("_Tidak ada data pencegahan_")
             
             with col2:
+                # Solusi
                 st.markdown("#### 💡 Solusi Perbaikan")
-                for sol in diagnosis_info.get('solutions', []):
-                    st.markdown(f"**Langkah {sol.get('step')}:** {sol.get('action')}")
-                    st.markdown(f"*{sol.get('detail')}*")
-                    st.markdown("")
+                if diagnosis_info.get('solutions'):
+                    for sol in diagnosis_info.get('solutions', []):
+                        st.markdown(f"""
+                        <div class="solution-step">
+                            <strong>Langkah {sol.get('step')}: {sol.get('action')}</strong>
+                            <div style="color: #94a3b8; font-style: italic;">{sol.get('detail')}</div>
+                        </div>
+                        """, unsafe_allow_html=True)
+                else:
+                    st.markdown("_Tidak ada data solusi_")
                 
+                st.markdown("")
+                
+                # Estimasi Biaya
                 cost = diagnosis_info.get('estimated_cost', '0')
                 if cost != '0':
-                    st.markdown(f"#### 💰 Estimasi Biaya")
-                    st.markdown(f"**Rp {cost}**")
+                    st.markdown("#### 💰 Estimasi Biaya")
+                    st.markdown(f"""
+                    <div class="cost-badge">Rp {cost}</div>
+                    """, unsafe_allow_html=True)
             
+            # Reasoning Section with improved styling
+            st.markdown("<br>", unsafe_allow_html=True)
             st.markdown("---")
-            st.markdown("#### 🧠 Penjelasan Reasoning")
             explanation = engine.how_question(diagnosis_id)
-            st.code(explanation, language="text")
+            
+            # Format reasoning explanation
+            reasoning_lines = explanation.split('\n')
+            reasoning_html = '<div class="reasoning-container">'
+            reasoning_html += '<div class="reasoning-header">🧠 Penjelasan Reasoning</div>'
+            reasoning_html += '<div class="reasoning-content">'
+            
+            for line in reasoning_lines:
+                if line.strip():
+                    # Highlight rule IDs and important keywords
+                    formatted_line = line
+                    if 'RULE' in line or 'Rule' in line:
+                        formatted_line = f'<strong>{line}</strong>'
+                    elif '=>' in line or '->' in line:
+                        parts = line.split('=>') if '=>' in line else line.split('->')
+                        if len(parts) == 2:
+                            formatted_line = f'<span style="color: #60a5fa;">{parts[0]}</span> <strong style="color: #a78bfa;">=></strong> <span style="color: #22c55e;">{parts[1]}</span>'
+                    
+                    reasoning_html += f'<div class="reasoning-line">{formatted_line}</div>'
+            
+            reasoning_html += '</div></div>'
+            st.markdown(reasoning_html, unsafe_allow_html=True)
     
-    # Statistics
-    with st.expander("📈 Statistik Inferensi & Detail Teknis"):
-        col1, col2, col3 = st.columns(3)
+    # Statistics with improved layout
+    st.markdown("<br>", unsafe_allow_html=True)
+    with st.expander("📈 Statistik Inferensi & Detail Teknis", expanded=False):
         
-        with col1:
-            st.metric("Total Iterasi", inference_results['iterations'])
-        with col2:
-            st.metric("Rules Aktif", len(inference_results['fired_rules']))
-        with col3:
-            st.metric("Fakta Terinferensi", len(inference_results['inferred_facts']))
+        st.markdown("""
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-value">""" + str(inference_results['iterations']) + """</div>
+                <div class="stat-label">Total Iterasi</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">""" + str(len(inference_results['fired_rules'])) + """</div>
+                <div class="stat-label">Rules Aktif</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">""" + str(len(inference_results['inferred_facts'])) + """</div>
+                <div class="stat-label">Fakta Terinferensi</div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
         
+        st.markdown("""
+        <div style="margin-top: 2rem;">
+            <h4 style="color: #60a5fa; margin-bottom: 1rem;">📜 Rules yang Digunakan:</h4>
+            <div class="rules-list">
+        """, unsafe_allow_html=True)
+        
+        for rule_id in inference_results['fired_rules']:
+            st.markdown(f'<div class="rule-item">{rule_id}</div>', unsafe_allow_html=True)
+        
+        st.markdown("</div></div>", unsafe_allow_html=True)
         st.markdown("**Rules yang Digunakan:**")
         for rule_id in inference_results['fired_rules']:
             st.code(rule_id)
-
+    
 
 def history_page():
     """Diagnosis history page"""
